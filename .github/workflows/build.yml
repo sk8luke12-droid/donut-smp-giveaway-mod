@@ -15,7 +15,8 @@ jobs:
         with:
           gradle-version: 9.6.0
       - run: gradle build
+        working-directory: donut-giveaway-v1.2-source
       - uses: actions/upload-artifact@v4
         with:
           name: mod
-          path: build/libs/*.jar
+          path: donut-giveaway-v1.2-source/build/libs/*.jar
