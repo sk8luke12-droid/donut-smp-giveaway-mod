@@ -30,12 +30,12 @@ public class Giveaway implements ClientModInitializer {
     // Matches "Name: message" with any rank in front. Edit if DonutSMP chat differs.
     private static final Pattern CHAT = Pattern.compile("(\\.?[A-Za-z0-9_]{3,16})\\s*[:»]\\s*(.+)$");
 
-    // System messages only, anchored at the start, so typed chat cannot fake a payment.
+    // Matches "Name paid you $ 1". Anchored at the start, so typed chat cannot fake it.
     private static final Pattern PAID = Pattern.compile(
-        "^(\\.?[A-Za-z0-9_]{3,16}) (?:has )?(?:paid|sent) you \\$?([0-9][0-9,.]*)[kKmMbB]?\\b", Pattern.CASE_INSENSITIVE);
+        "^(\\.?[A-Za-z0-9_]{3,16}) (?:has )?(?:paid|sent) you[\\s\\u00a0]*\\$?[\\s\\u00a0]*([0-9][0-9,.]*)[kKmMbB]?\\b", Pattern.CASE_INSENSITIVE);
 
     static void paid(String line) {
-        Matcher m = PAID.matcher(line.trim());
+        Matcher m = PAID.matcher(line.replaceAll("§.", "").trim());
         if (!running() || fighting || (mode != Mode.DRAW && mode != Mode.BATTLE) || !m.find()) return;
         try {
             if (Double.parseDouble(m.group(2).replace(",", "")) >= 1) entries.add(m.group(1));
@@ -75,92 +75,4 @@ public class Giveaway implements ClientModInitializer {
         if (mode == Mode.HOT_COLD) {
             answer = String.valueOf(1 + RANDOM.nextInt(100));
             how = "Guess 1-100, I will say higher or lower!";
-        } else if (mode == Mode.MATH) {
-            int a = 10 + RANDOM.nextInt(90), b = 10 + RANDOM.nextInt(90);
-            answer = String.valueOf(a + b);
-            how = "First to answer " + a + " + " + b + " wins!";
-        } else if (mode == Mode.CLOSEST) {
-            answer = String.valueOf(1 + RANDOM.nextInt(1000));
-            how = "Guess 1-1000, closest wins! One guess each.";
-        } else if (mode == Mode.UNSCRAMBLE) {
-            answer = WORDS[RANDOM.nextInt(WORDS.length)];
-            List<String> letters = new ArrayList<>(Arrays.asList(answer.split("")));
-            do { Collections.shuffle(letters); } while (String.join("", letters).equals(answer));
-            how = "Unscramble: " + String.join("", letters);
-        } else if (mode == Mode.TYPE_CODE) {
-            answer = Integer.toString(100000 + RANDOM.nextInt(900000), 36).toUpperCase();
-            how = "First to type " + answer + " wins!";
-        } else if (mode == Mode.TRIVIA) {
-            String[] q = TRIVIA[RANDOM.nextInt(TRIVIA.length)];
-            answer = q[1];
-            how = q[0];
-        } else {
-            answer = "";
-            var player = Minecraft.getInstance().player;
-            String me = player == null ? "" : player.getName().getString();
-            how = "Entry $1, one per player: /pay " + me + " 1" + (mode == Mode.BATTLE ? " (last one standing wins)" : " (random winner)");
-        }
-        say("GIVEAWAY " + prize + "! " + how + " " + time + "s");
-    }
-
-    static void read(String line) {
-        Matcher m = CHAT.matcher(line);
-        var player = Minecraft.getInstance().player;
-        if (!running() || !m.find() || player == null) return;
-        String name = m.group(1), text = m.group(2).trim();
-        if (name.equalsIgnoreCase(player.getName().getString())) return;
-        if (mode == Mode.DRAW || mode == Mode.BATTLE) {
-            // Entry is by payment, handled in paid().
-        } else if (mode == Mode.CLOSEST) {
-            if (text.matches("\\d{1,4}") && guesses.putIfAbsent(name, Integer.parseInt(text)) == null) entries.add(name);
-        } else {
-            entries.add(name);
-            if (text.equalsIgnoreCase(answer)) { winner = name; announce(); }
-            else if (mode == Mode.HOT_COLD && text.matches("\\d{1,3}") && System.currentTimeMillis() - lastHint > 4000) {
-                lastHint = System.currentTimeMillis();
-                say(name + ": go " + (Integer.parseInt(text) < Integer.parseInt(answer) ? "higher!" : "lower!"));
-            }
-        }
-    }
-
-    public static void finish() {
-        if (mode == Mode.DRAW) { reroll(); return; }
-        if (mode == Mode.BATTLE) {
-            if (entries.size() > 1) {
-                if (fighting) {
-                    List<String> alive = new ArrayList<>(entries);
-                    String out = alive.get(RANDOM.nextInt(alive.size()));
-                    entries.remove(out);
-                    if (entries.size() > 1) say(out + " was knocked out! " + entries.size() + " left");
-                }
-                fighting = true;
-                if (entries.size() > 1) { endsAt = System.currentTimeMillis() + 4000; return; }
-            }
-            reroll();
-            return;
-        }
-        endsAt = 0;
-        if (mode == Mode.CLOSEST && !guesses.isEmpty()) {
-            int target = Integer.parseInt(answer);
-            winner = Collections.min(guesses.entrySet(),
-                Comparator.comparingInt((Map.Entry<String, Integer> e) -> Math.abs(e.getValue() - target))).getKey();
-            say("The number was " + answer + "!");
-            announce();
-            return;
-        }
-        say("Time is up, nobody got it. Answer: " + answer);
-    }
-
-    public static void reroll() {
-        endsAt = 0;
-        if (entries.isEmpty()) return;
-        List<String> list = new ArrayList<>(entries);
-        winner = list.get(RANDOM.nextInt(list.size()));
-        announce();
-    }
-
-    private static void announce() {
-        endsAt = 0;
-        say(winner + " won the " + prize + " giveaway!");
-    }
-}
+        } else if (mode ==
