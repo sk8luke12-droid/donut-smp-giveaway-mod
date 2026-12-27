@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 public class GiveawayScreen extends Screen {
     private static final String[] NAMES = {"Draw", "Battle", "Hot/Cold", "Closest", "Math", "Scramble", "Typing", "Trivia"};
     private static final String[] HELP = {
-        "Type join, one random winner", "Players get knocked out one by one",
+        "Pay $1 to enter, one random winner", "Pay $1, knocked out one by one",
         "Guess 1-100 with higher/lower hints", "Nearest to a secret 1-1000",
         "First to solve the sum", "First to unscramble the word",
         "First to type the code", "First correct answer"};
